@@ -1,0 +1,99 @@
+Media FreeWheel Service - Release Notes R36 Update 7
+Release Notes R36 Update 7 R36
+February 2024
+Contents
+Overview
+New features in Update 7
+None.
+New features in Update 6
+T-68046: Audience Items support
+It is now possible to synchronize Audience Items from a FreeWheel network into a Salesforce org. Network Items are stored as Targetable objects:
+Targetables are related with Fulfilment Items via the csdf__Targetable_Targeting__c junction objects.
+File Modified CloudSense Media FreeWheel Service R36 Release Notes.pdf Feb 16, 2024 by Jan Hinkelman
+R36 Update 7 February 2024 R36 Update 6 December 2023 R36 Update 5 September 2023 R36 Update 4 June 2023 R36 Update 3 May 2023 R36 Update 2 May 2023 R36 Update 1 May 2023 R36 February 2023 Version number Release date csdf__Ad_Server_Id__c audience_item.id csdf__Targetable_Name__c audience_item.name csdf__Type__c Literal: 'Audience Item' csdf__Targetable__c FreeWheel API
+To enable synchronization of Audience Item, the inventorySyncStrategy.json file must be configured properly:
+fromTime and toTime parameters are optional, and are used to specify the time range for which the Network Items will by synchronized. The time range filter is applied on the Audience Item updated_at value. Time range values must be in the following format: "2023-03-15T14:30:00.000Z". No time zone conversion will be performed at runtime.
+If fromTime is not configured, last sync time from Ad Server record description will be used If toTime is not configured, no end limit will be used If toTime is configured, it will be set into Ad Server record description as last sync time
+New features in Update 5
+None.
+New features in Update 4
+None.
+New features in Update 3
+T-68235: Frequency Capping - support for additional Period types
+Additional Frequency Cap Period values are now supported: Stream, Asset, Site Section and Campaign - with previously supported Wall Clock Time. To configure a specific Period type, use the Frequency Cap Num Time Units value as listed below:
+NOTE: Only a single Frequency Cap value is supported through default mapping, irrelevant of Period type.
+New features in Update 2
+T-67525: Matching Advertiser and Agency by ID
+By default, Salesforce Account is matched to FreeWheel Agency and Advertiser by the Name value. Fulfilment strategy settings may be used to match the Account using the FreeWheel Advertiser and Agency Ids instead. The Ids must be stored in custom text fields on the Account object and configured in the Fufilment strategy JSON file.
+Strategy settings:
+ADVERTISER_ID_FIELD - Salesforce API name for the field which holds the FreeWheel Advertiser Id
+1 2 { 3 "networkitems": { 4 "audienceItem": { 5 "synchronize": true, 6 "fromTime": "{fromTime}", 7 "toTime": "{toTime}" 8 } 9
+0 Minutes (Wall Clock Time) -1 Stream -2 Asset -3 Site Section -4 Campaign Frequency Cap Num Time Units FreeWheel Frequency Cap Period
+If the Id field is set, but it doesn’t contain any value, Account Name will be used for matching. It is necessary to add the configured custom field into the relevant Object Graph Callout Handler Strategies.
+Fulfilment strategy JSON example:
+New features in Update 1
+T-67583: Video items filtering
+Additional filtering options may be applied to synchronization of Videos, Video Series and Video Groups. Those items may be filtered by providing a time range for the updated_at value, allowing only a subset of items to be synchronized.
+To specify a time range for updated_at value, use the follwing configuration in the inventorySyncStrategy.json file:
+fromTime and toTime values must be in the ISO-like format: " 2023-03-15T14:30:00.000Z ". No time zone conversion will be performed at runtime.
+If fromTime is not configured, last sync time from Ad Server record description will be used If toTime is not configured, no end limit will be used If toTime is configured, it will be set into Ad Server record description as last sync time
+New features in main release
+None.
+1 2 { 3 "settings": { 4 "ADVERTISER_ID_FIELD": "Fw_Advertiser_Id__c", 5 "AGENCY_ID_FIELD": "Fw_Agency_Id__c" 6 } 7 } 8
+1 2 { 3 "networkitems": { 4 "adunit": { 5 "synchronize": false 6 }, 7 "video": { 8 "synchronize": true, 9 "fromTime": "2023-03-15T00:00:00.000Z",
+10 "toTime": "2023-03-15T14:30:00.000Z" 11 }, 12 "site": { 13 "synchronize": false 14 }, 15 "contentpackage": { 16 "synchronize": false 17 } 18 } 19 } 20
+Resolved issues in Update 7
+T-70928: There is no active bookable ad unit
+Due to the specific handling of ad unit packages in FreeWheel API, where two separate push actions must be performed (only with ad unit packages, and only with ad units), the initial push without ad units failed when there were no ad unit packages assigned to the placement and the placement activation was attempted.
+The issue is now fixed.
+Resolved issues in Update 6
+T-62190: Automatic retry for the most common SFDC errors
+In some failure cases, sending a response message to Salesforce was retried indefinitely, instead of marking the message as failed. The issue is now fixed.
+BUG-09346: Ad Unit Package for Fulfilment Item with ACTUAL_ECPM billing
+FreeWheel does not set the default Ad Unit price to 0, but leaves it blank instead, causing errors on subsequent push of such Ad Units. This issue is fixed by setting the default price value to 0.
+BUG-07749: Refreshed Ad slots without status cannot be pushed
+There was an error in packaged Ad Unit handling, causing the push to fail. Packaged Ad Unit status and price values are now handled correctly and may be pushed after the refresh.
+Resolved issues in Update 5
+T-69258: Duplicate id in list
+Cancelling a Fulfilment which contains multiple Fulfilment Items was failing due to same Fulfilment being inserted multiple times into the callback message, once for each Fulfilment Item. This issue is now fixed. Single Fulfilment will be listed only once in the callback message.
+T-67760: Targeting Items sync - csv size issue
+Support for Google Drive via Salesforce Files Connect feature has been implemented in order to circumvent Salesforce file size limit.
+To integrate Files Connect with inventory synchronization, the feature has to be enabled and configured by creating an authentication provider and an external data source. The Callback Admin user needs to have the Files Connect Cloud permission enabled in order to fetch file contents.
+In order to link a targeting type to a file located on Google Drive, its filename property inside of inventorySyncStrategy.json should follow the following format:
+"filename": "{repositoryId}:file:{fileId}" ":file:" is an indicator that the file is located on Google Drive. The repositoryId and the fileId are Salesforce record IDs of the external data source repository record and the file record respectively. This format is the same one that will be returned in the ExternalId field when querying external data source sObjects.
+The repository record ID can be found through Salesforce LE by going into Setup > External Data Sources and selecting your Google Drive data source. It will be located in the URL, e.g.: "https://org.lightning.force.com/lightning/setup/ExternalDataSource/page?address=%2F0XC1t000000Go8W".
+The file record ID can be found in the URL, by navigating to the record page of the file itself, e.g.: “https://org.lightning.force.com/lightning/r/Google_Drive_Items__x/x001t0000000EVmAAM/view”.
+An example of such configuration would look like this:
+1 2 { 3 "targetingitems": { 4 "country": {
+T-68557: Content Sync fails with 5 chunks
+During the execution of the inventory synchronization action, URLs that were responsible for reading ad slots from Salesforce were too long. This is now fixed, ad slots are read in batches.
+BUG-09091: Large number of records breaks sync
+The issue is resolved with the fix for T-68557.
+Resolved issues in Update 4
+T-68811: FreeWheel misinterpreting certain characters
+Unsafe ASCII characters were not encoded properly when executing FreeWheel API calls, resulting with incorrect query results. This was causing the existing Agency/Advertiser name not to be found. The issue is now fixed and Agency/Advertiser name, containing unsafe characters, are properly returned by the API queries.
+Resolved issues in Update 3
+None.
+Resolved issues in Update 2
+T-68410: Advertiser name issue
+The URL used to search Advertisers by name was not encoded, causing the execution to fail when the Advertiser name contained blank spaces. This issue is now fixed.
+Resolved issues in Update 1
+T-67502: Campaign Push takes constantly 5 minutes on average
+Prolonged push action execution was caused by a large number of advertiser/agency items in FreeWheel network, all of which were pulled during the execution. Execution time is now reduced by using the filtering by name option for advertiser and agency items.
+T-67526: Inventory sync Null Pointer Exception
+The inventory synchronization process was failing with null pointer exception in cases when FreeWheel returns a null, instead of an empty list of network items. This issue is now fixed.
+6 "filename": "0XC1t000000Go8W:file:x001t0000000EVoAAM" 7 }, 8 "state": { 9 "synchronize": false,
+10 "filename": "0XC1t000000Go8W:file:x001t0000000EVnAAM" 11 } 12 } 13 } 14
+Resolved issues in main release
+T-65182: Resolved bugs in the connector app to support custom mapping
+Due to an issue with custom mapping, it was not possible to map an Insertion Order Brand using a custom field on a Fulfilment Item. This issue is now fixed, and a Brand Id can be mapped from a Fulfilment Item field using the following configuration of GenericMapping.json:
+The Salesforce FieldName value must be adjusted to an actual field API name.
+BUG-08997: LastModifiedDate and campaign update date are not in sync
+In some cases, when an update was made on an Insertion Order or a Placement, the related Campaign update time was changed, causing an error on subsequent push actions. This is now fixed and the Campaign/Fulfilment Last Modified Date Time value will be updated properly.
+BUG-09002: Scope of Exclusivity cannot be blank
+The FreeWheel API does not return the scope_of_exclusivity and exemptions_uex fields in case of Exclusivity with a None level. These fields are mandatory for subsequent Placement updates.
+The missing fields will be added after the Placement has been pulled from FreeWheel to allow subsequent Placement updates, without the need to manually adjust the Exclusivity value.
+Known issues and advisories
+None.
+1 2 { 3 "GenericFieldMapping": [ 4 { 5 "Salesforce": { 6 "ObjectName": "csdf__Fulfilment_Item__c", 7 "FieldName": "Fw_Brand_Id__c" 8 }, 9 "FreeWheel": {
+10 "ApiName": "insertionorder", 11 "FieldName": "brand_id" 12 } 13 } 14 ] 15 } 16

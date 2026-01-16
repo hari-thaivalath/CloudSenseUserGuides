@@ -1,0 +1,1634 @@
+Below is the full text extracted from the provided sources, with appropriate citations:
+
+##### Inline Editor - User Guide R36
+User Guide R36 R36.
+December 2022.
+File Modified CloudSense Inline Editor R36 User Guide.pdf Nov 24, 2023 by Jan Hinkelman.
+
+**Contents**
+Introduction.
+About the JSON Inline editor.
+The Inline editor (CSJIL) is an extension to CloudSense’s Configurator capability. It allows the User to perform a bulk action (edit, clone, delete) on multiple Product Configurations from a single Basket at a time. Configurator itself is based on a one-at-a-time editing principle, meaning it only allows the User to run rules, calculations, and record validation against one Product Configuration. CSJIL manages the Product Configuration records independently of Configurator, enabling the user to manipulate attributes from multiple Product Configurations in parallel.
+
+**Installation and Setup**
+Package Dependencies.
+The CloudSense JSON Inline editor package requires the installation of the following packages: Configurator, ObjectGraph Utilities, and Media Sales Console. To use the Programmatic Guarantee proposals feature, the Media Sales Console version should be >= 35.6.
+
+Post Installation Steps.
+The CloudSense JSON Inline Editor package requires licensing to be aligned with Configurator. To achieve this, a request must be raised with CSP.
+
+Tab setup.
+The "JSON Data" object is required for defining a CSJIL page. It is recommended to create a tab in Salesforce for this object to simplify setup.
+
+Configurator Service authentication.
+The CloudSense Configurator Service needs to be authenticated for this application to work. Instructions can be found in the Configurator Service User Guide.
+
+Custom Settings.
+The "JILE Options" custom setting is used to configure the behavior of the application and to set the type of security model used to connect to the Configurator service.
+
+*   Field Label: `custom_ editor_p ages__c`
+    *   API Name: custom_editor_pages__c
+    *   Data Type: Text
+    *   Description: A comma-separated list of visualforce pages, the contents of each page will be placed in the ILE editor page on load so that they can be used as part of custom editors.
+
+*   Field Label: Endpoint
+    *   API Name: endpoin t__c
+    *   Data Type: Text
+    *   Description: Configuration Service endpoint.
+
+*   Field Label: Certificate Name
+    *   API Name: certificat e_name __c
+    *   Data Type: Text
+    *   Description: Name of self-signed certificate.
+
+*   Field Label: Enable logging to documents
+    *   API Name: enable_logg ing_to_docu ments__c
+    *   Data Type: Checkbox
+    *   Description: Makes Heroku login available in the salesforce org.
+
+Configurator Service Security setup.
+To authorize an org to work with the Configurator Service, it is important to follow the setup outlined in the Configurator Service user guide. As part of this process, CloudSense JSON Inline editor requires the creation of a self-signed Certificate. This can be done by navigating to Setup - Certificate and Key Management - Create Self-Signed Certificate.
+
+Once generated, download the certification and extract the public key from it. This public key should be included when sending the Authorization email to the CloudSense Security email address. To use this certificate in the CSJIL package, it needs to be added to "JILE Options" custom setting. The endpoint should be set to the Heroku instance which is being used.
+
+Pre-Authorizing users.
+To pre-authorize users, the CS Service Connected App (authorized via a link when setting up Configurator Service) needs to be installed. Once installed, it is possible to define which profiles or permission sets are used to pre-authorize Configuration Service.
+
+**Creating a New JSON schema**
+Each Product Definition requires a Schema. The Schema is used to define attributes and button labels for each Configuration. To create a new Schema, go to the "JSON Data" tab and create a new record.
+
+Fully configured Schema:
+```json
+{
+  "attributes": [
+    {
+      "displayColumn": "Name",
+      "label": "Lookup Attribute Label",
+      "listColumns": "Name",
+      "lookupConfig": "Lookup Attribute Config",
+      "name": "Lookup Attribute",
+      "required": true,
+      "showInUI": true,
+      "negotiable": true,
+      "type": "Lookup"
+    },
+    {
+      "name": "Select List Attribute",
+      "options": [
+        "1",
+        "2"
+      ],
+      "required": true,
+      "showInUI": true,
+      "type": "Picklist"
+    },
+    {
+      "displayColumn": "Name",
+      "lookup": "Lookup Attribute",
+      "name": "Calculation Attribute",
+      "readOnly": true,
+      "required": false,
+      "showInUI": true,
+      "type": "Calculation"
+    },
+    {
+      "name": "Name",
+      "required": false,
+      "showInUI": true,
+      "type": "String",
+      "value": "DefaultName",
+      "validation": "^[A-Za-z0-9]*$",
+      "validationErrorMessage": "Alphanumeric values only"
+    },
+    {
+      "editor": "AGlobalFunctionthatReturnsHTMLEditor",
+      "formatter": "AGlobalFunctionthatReturnsHTMLFormatter",
+      "name": "CustomAttribute",
+      "required": false,
+      "showInUI": true,
+      "type": "String"
+    },
+    {
+      "name": "Boolean attribute",
+      "required": false,
+      "showInUI": true,
+      "negotiable": true,
+      "type": "bool"
+    },
+    {
+      "name": "Date Attribute",
+      "required": false,
+      "showInUI": true,
+      "type": "date"
+    }
+  ],
+  "buttons": [
+    {
+      "type": "editor",
+      "label": "Example Custom button",
+      "id": "unique_id_1",
+      "editor": "exampleCustomButtonEditor"
+    },
+    {
+      "type": "editor",
+      "label": "Example Custom button 2",
+      "editor": "exampleCustomButtonEditor2"
+    }
+  ],
+  "name": {
+    "attribute": "Name",
+    "counter": true
+  },
+  "description": "Test Configuration",
+  "buttonLabel": "Add new test configuration",
+  "pageHeader": {
+    "title": "Inline Editor",
+    "showLogo": false,
+    "showHeader": true
+  },
+  "deleteConfigurations": {
+    "showInUI": false
+  },
+  "cloneConfigurations": {
+    "showInUI": false
+  },
+  "addConfigurations": {
+    "showInUI": true,
+    "buttonLabel": "Add new Config"
+  }
+}
+```
+
+**Schema setup**
+**Schema properties**
+*   **name**: Used to define the configuration labels.
+    *   **Attribute**: An attribute name, the value of which will be used as the configuration label. It cannot be used in conjunction with 'Value'.
+    *   **Counter**: True by default, when true will show a prefix counter on each configuration indicating the position on the screen.
+    *   **Value**: A static value for the name. Cannot be used in conjunction with 'Attribute'.
+*   **description**: Not currently used.
+*   **buttonLabel**: If provided, it will override the standard Add Configuration button label.
+*   **Attributes**: Defines the attribute fields for the configuration.
+*   **Buttons**: Defines the custom buttons to be displayed in the UI.
+*   **defaultView**: Defines which view will be shown on page load, the two options are 'grid' or 'card'. 'card' by default.
+*   **disableViewSwitching**: A flag to disable the ability of the user to switch views, false by default.
+*   **numberOfInlineButtons**: The number of buttons displayed in the UI. If there are any additional buttons above that number, they are placed in a dropdown.
+*   **getConfigurationButtonIcon**: Defines a function to use to get the icons for inline configurations buttons.
+
+**Attribute properties**
+*   **showInUI**: Defines if the Attribute should be shown in the UI or not.
+*   **required**: Defines if the Attribute is required or not.
+*   **readOnly**: Defines if the Attribute is read-only or editable.
+*   **type**: Defines the Attribute type. Supported types: String, Decimal, Boolean, Lookup, Picklist, Date, Currency, Icon. Panel is a special container type for additional attributes to be displayed/edited on a separate panel. Custom type is ignored on save/load and can be used with custom editors and formatters.
+*   **value**: The default value for an Attribute.
+*   **name**: The Attribute API name. Will be mapped to the Configurator Attribute if the name is the same.
+*   **label**: Label displayed in the UI.
+*   **lookup**: For calculation attributes, it defines which attribute it should reference.
+*   **displayColumn**: For Lookup Attributes, defines which field will be used as the display value. For Calculation Attributes, defines which field to store value in.
+*   **other**: Used to store additional metadata. The intended use case is to hold a CSV list of values there.
+*   **options**: Defines a list of picklist values.
+*   **listColumns**: Defines which fields to show in the lookup dialogue.
+*   **lookupConfig**: Defines which lookup config is used for Lookup attributes.
+*   **formatter**: A function name that will return HTML for a custom display for the attribute.
+*   **editor**: A function name that will return HTML for a custom editor for the attribute.
+*   **validation**: Can be used to define a custom Regular Expression to validate user input.
+*   **validationErrorMessage**: Can be used in conjunction with the validation property to display a custom error message.
+*   **filterAboveSize**: Used with picklist attributes to add a search box to filter the list when the list size is greater than or equal to the given size, "5" by default.
+*   **noOfDecimalDigits**: Used with decimal attributes to determine how many decimal places to show for a decimal, the actual value remains unchanged, only the view changes, the default is "3".
+*   **width**: A number that represents the width in pixels of the column on page load, the default value is 150.
+*   **minWidth**: The minimum width a user will be able to decrease the column to, with no limit by default.
+*   **maxWidth**: The maximum width a user will be able to increase the column to, with no limit by default.
+*   **tooltip**: Defines a tooltip that will appear over the cell when moused over.
+    *   **text**: A string for one line of text, an array of text for one element per line.
+    *   **delay**: Delay the appearance of the tooltip (in milliseconds).
+    *   **component**: Custom HTML string.
+*   **getIcons**: For icon attributes, defines a function to use to get the icons for the attribute.
+*   **getActions**: For icon attributes, defines a function to use to get the actions (clickable icons) for the attribute.
+*   **pinned**: Valid values are "left" or "right" and will result in that column being displayed on the left or right side of the grid, and that column will always be visible even when scrolling.
+*   **exported**: If set to `false`, this attribute won’t be included in exported CSV files. If set to `true`, it will be. The default value is assumed to be `true` except for attributes of the `Calculation` type, which are not by default exported.
+*   **sequence**: The number indicating the order in which columns should be displayed in grid view and exported CSV files. In the absence of it or as a tie-breaker between attributes with the same sequence number, the order in which the attributes are listed in the JSON Schema is used.
+*   **negotiable**: Optional flag indicating whether this attribute needs to be included in the Programmatic Guarantee Proposals negotiation process.
+
+**Buttons properties**
+*   **type**: Defines the type of action the button will do. Currently, the only type is `editor`.
+*   **label**: The custom button label that will be displayed to the user.
+*   **id**: The HTML Id tag for the custom button.
+*   **editor**: A function name that will return HTML for a custom editor for the attribute.
+
+**Page header properties**
+*   **title**: 'CSJIL' by default, used to define the onscreen title. Using an empty string will remove the title.
+*   **showLogo**: True by default, a flag to show/hide the logo to the left of the title.
+*   **showHeader**: True by default, when false will hide the entire header, including the title logo and CloudSense logo.
+
+**Standard button properties**
+*   **showInUI**: Defines if the button should be shown in the UI or not.
+*   **isActive**: Defines if the button should be disabled.
+*   **buttonLabel**: Only applicable for the 'addConfigurations' buttons, if provided it will override the standard Add Configuration button label.
+*   **confirmationDialog**: Defines if the standard button will have a confirmation dialog once it is clicked.
+*   **confirmationDialogMessage**: Optional custom confirmation dialogue message. If no confirmation dialogue message is provided, the standard message 'Are you sure you want to continue?' will be used.
+
+**Configuring Row Validation and Row Selection Columns**
+Both row validation and row selection columns in grid view can be edited with the following options: `label`, `width`, `minWidth`, `maxWidth`, and `pinned`.
+```json
+"rowValidation": {
+  "label": "Row Status",
+  "pinned": "right"
+},
+"rowSelection": {
+  "pinned": "left",
+  "maxWidth": 250,
+  "width": 100,
+  "minWidth": 50
+}
+```
+
+**Required Attributes**
+There are currently no required attributes.
+
+**Attribute Display Order**
+By default, ILE displays attributes in the order they are specified in the JSON schema. However, by specifying the `sequence` property for an attribute in the JSON schema, it will be sorted in ascending order of the sequence number instead. If two or more attributes share the same `sequence` value, attributes will be shown in the order in which they are specified in the JSON schema. The same order will be used for exporting.
+NOTE: The display order of attributes is only controlled by `sequence` in the regular card or grid views. Additional attributes specified in a panel type attribute are positioned explicitly in the panel definition, therefore their order is fixed.
+
+**Attribute Details**
+Calculation attributes only support references to Lookup attribute values.
+Lookup attributes will use a lookup config object to return the data displayed onscreen. Lookups are single-select lookups only.
+
+Picklist attribute.
+Picklists support display values different from the underlying (API) value. These display values (or labels) can be specified in the JSON Schema as follows:
+```json
+{
+  "showInUI": true,
+  "required": true,
+  "exported": true,
+  "type": "Picklist",
+  "name": "Select List Attribute",
+  "options": [
+    {
+      "label": "one",
+      "value": "1"
+    },
+    {
+      "label": "two",
+      "value": "2"
+    },
+    "three"
+  ]
+}
+```
+As seen in the example, if a separate display value isn’t needed, it can be specified as a simple string (`"three"`).
+
+Lookup attribute.
+Attributes with the type "Lookup" allow more fine-grained configuration of how to display the fields of the object being looked up.
+```json
+{
+  "showInUI": true,
+  "required": true,
+  "type": "Lookup",
+  "name": "Lookup Attribute",
+  "lookupConfig": "OpportunityLookup",
+  "listColumns": [
+    "Name",
+    {
+      "key": "Type",
+      "header": "Type of Opportunity",
+      "align": "center",
+      "width": "200px",
+      "wrap": false
+    },
+    "id"
+  ],
+  "displayColumn": "name"
+}
+```
+As seen in the example, the lookup table’s columns in `listColumns` can be either a plain string (the name of the field) or a complex object. The accepted properties of this object are:
+*   **key**: The name of the field (Note that this is the only mandatory property).
+*   **header**: The title of the column.
+*   **align**: `left`, `center` or `right`.
+*   **width**: Column width in standard CSS units (e.g. `200px`, `8rem`).
+*   **wrap**: A flag indicating if contents of the column should be wrapped (`true`) or truncated (`false`) when too long to fit on a single line.
+
+Panel attribute.
+Panel attributes allow extra attributes to be added to ILE without them appearing in the main grid/card view. The purpose of this is to reduce screen clutter when dealing with product configurations that have 100+ attributes.
+
+Additional attribute panels can be defined in the `attributes` block of the JSON schema:
+```json
+{
+  "showInUI": true,
+  "required": false,
+  "type": "Panel",
+  "name": "Additional Attributes",
+  "panelSchema": {
+    "columns": 4,
+    "modal": {
+      "size": "large",
+      "CSModalHeader": {
+        "title": "Additional Attributes"
+      }
+    },
+    "items": [
+      // ... panel items
+    ]
+  },
+  "formatter": "exampleAdditionalAttributesFormatter"
+}
+```
+The attribute type `Panel` is used to indicate that this isn’t an ordinary attribute but a container for additional attributes, defined in the `panelSchema` property of `panelSchema`. The `panelSchema` also defines the number of `columns` to be displayed in the panel and the properties of the modal window it is displayed in. For handling multiple definitions, it is also possible to specify the `panelSchemas` property instead (the format of the contents of each schema remains the same):
+```json
+"panelSchemas": {
+  "definitionName1": panel schema for definitionName1,
+  "definitionName2": panel schema for definitionName2,
+  // ...
+}
+```
+Another thing that is required is the `formatter` property, that points to a function that renders a brief visual representation of the panel (or just a button to open it) when the panel isn’t open.
+An example of such a button:
+```javascript
+function exampleAdditionalAttributesFormatter(configuration, attribute, sessionId) {
+  return `<button class="cs-btn cs-btn-no-icon">
+       <span class="cs-btn-label">Additional Attributes</span>
+     </button>`;
+}
+```
+The contents of the `items` block are panel items, of which there are three types.
+
+Attribute:
+```json
+{
+  "type": "Attribute",
+  "colspan": 2,
+  "attribute": {
+    "showInUI": true,
+    "required": false,
+    "type": "String",
+    "name": "Second Name",
+    "sequence": 2,
+    "value": "Default Name from Panel-Schema"
+  }
+}
+```
+These are the attributes that will be editable via this panel. The `colspan` property describes how many columns this attribute will occupy in the panel out of the number defined in the `columns` property of `panelSchema`. It defaults to 1. The structure of the `attribute` block is identical to how attributes are defined in the main JSON schema.
+NOTE: If an attribute is defined both in the main list and also in a panel, it will be displayed in the panel only.
+NOTE: As explained elsewhere in this document, the `sequence` property of attributes in a panel only affects the CSV export column order.
+
+Padding
+```json
+{
+  "type": "Padding",
+  "colspan": 4
+}
+```
+Padding items serve the purpose of creating an empty space between attributes, forcing an attribute to be displayed in the next row or leaving an entire row empty. To have an empty row, the `colspan` of the padding item should be the same as the `columns` count of the panel.
+
+Section
+```json
+{
+  "type": "Section",
+  "title": "First Section",
+  "items": [
+    // ...
+  ]
+}
+```
+Sections are collapsible groupings of items. They always start in a new row and they are always full-width. Their `items` array can include any combination of all three types of panel items.
+NOTE: Including a section within a section, while technically possible, would probably not lead to a good user experience.
+
+**Custom Attributes**
+Custom Formatter.
+A custom view for an attribute can be provided using the `formatter` setting in the schema. The setting should be set to the JS function that will define the view. A formatter function will be passed to the current configuration, the current attribute, and the user session Id, and should return the HTML that defines what will be shown.
+Here is an example formatter that will show the attribute as a button:
+```javascript
+function exampleCustomTextAttributeFormatter(configuration, attribute, sessionId) {
+  return `<button class="slds-button slds-button_neutral">
+     Example Formatter
+   </button>`;
+}
+```
+
+Custom Editor.
+A custom editor window can be provided using the `editor` setting in the schema. The function provided should have the same input parameters as the custom formatter. The response for a custom editor should be an object with the following parameters:
+Return properties:
+*   **editor**: The HTML that defines the view of the editor.
+*   **beforeClose**: The function called before the editor is closed.
+*   **cancelled**: An input parameter flag that is set to `true` if the changes were cancelled.
+*   **afterOpen**: The function called after the editor is initially opened.
+
+The following is an example editor that returns a calendar:
+```javascript
+function calendarEditor(configuration, attribute, sessionId) {
+  beforeClose(cancelled) {
+    // ...
+  }
+  afterOpen() {
+    // ...
+  }
+  return {
+    editor: '<div id="calendar"></div>',
+    beforeClose: beforeClose,
+    afterOpen: afterOpen
+  };
+}
+```
+The editor can get and set attributes from the selected configuration with the following functions:
+*   `CS.getAttributeValue(attributeName)`
+*   `CS.setAttributeValue(attributeName, newValue)`
+
+Once changes have been made in the custom editor, the user has three options:
+1.  Cancel and all the changes will be ignored.
+2.  Apply the changes to the chosen configuration.
+3.  Optionally, if configurations have been selected before opening the custom editor, the changes made to the configuration can also be applied to all the selected configurations using the checkbox shown.
+
+The `beforeClose()` function is expected to return a promise, and ILE will wait for the promise to be resolved before committing any changes and closing the editor window. If the promise resolves to an object that has a boolean property called `preventClose` that is set to `true`, changes will not be committed and the editor window will stay open. This is useful when the custom editor wants to perform custom validation on the values being edited.
+```javascript
+function beforeClose(cancelled) {
+  // ...
+  if (!valuesValid) {
+    return Promise.resolve({
+      preventClose: true
+    });
+  }
+}
+```
+
+Loading custom editor and formatters.
+To register custom attribute editors and formatters, the code needs to be stored as a static resource and referenced in CS Util JSON settings. This is done by navigating to Setup -> Custom Settings -> JSON settings -> create new.
+Register editor:
+*   `name`: `CustomResource/CustomEditor/{custom name}`
+*   `value`: `{"type":"js","path":"{name of static resource}"}`
+Register formatter:
+*   `name`: `CustomResource/CustomFormatter/{custom name}`
+*   `value`: `{"type":"js","path":"{name of static resource}"}`
+
+Custom buttons.
+Type - Editor.
+A custom editor button can be provided using the `buttons` list in the schema. Editor-type buttons will open a dialogue box and display a custom widget. The function provided in the schema for the button needs to provide a response for the custom editor button in the same way as the custom editor of an attribute. The function used in the custom editor button is provided with the list of selected configurations and can get and set attributes from any selected configurations with the following functions:
+*   `CS.getAttributeValue(configuration.guid, attributeName)`
+*   `CS.setAttributeValue(configuration.guid, attributeName, newValue)`
+
+The following is an example of a custom button editor:
+```javascript
+function exampleCustomButtonEditor(selectedConfigurations, sessionId) {
+  beforeClose(cancelled) {
+    // ...
+  }
+  afterOpen() {
+    // ...
+  }
+  return {
+    editor: '<div id="calendar"></div>',
+    beforeClose: beforeClose,
+    afterOpen: afterOpen
+  };
+}
+```
+
+Custom Inline Buttons.
+Custom inline buttons can now be defined in the schema and will only be available in grid view. Each button will either execute a custom javascript action or will open the custom editor like standard buttons. Each inline button can also optionally be hidden, or disabled, have a confirmation dialogue, and an optional custom confirmation dialogue message. The number of buttons displayed inline is defined using the `numberOfInlineButtons` property in the schema, any additional buttons are placed in a dropdown. Finally, each button can have an icon which can be a name-value pair to define an out-of-the-box cs-UI-components icon or an HTML string to display a custom icon.
+```json
+"configurationButtons": [
+  {
+    "type": "editor",
+    "label": "Example Custom button",
+    "id": "exampleEditorButton",
+    "editor": "exampleInlineButtonEditor",
+    "confirmationDialog": true,
+    "confirmationDialogMessage": "Example custom message",
+    "disabled": false,
+    "hidden": true
+  },
+  {
+    "type": "action",
+    "label": "Example Action button",
+    "id": "exampleActionButton",
+    "action": "exampleCustomButtonAction",
+    "disabled": false,
+    "hidden": true,
+    "confirmationDialog": true
+  }
+],
+"numberOfInlineButtons": 3,
+"getConfigurationButtonIcon": "exampleGetIcon"
+```
+```javascript
+exampleGetIcon = function (configuration, id) {
+  if (id === 'exampleEditorButton') {
+    return {
+      iconName: 'close',
+      color: 'red'
+    };
+  } else if (id === 'exampleActionButton') {
+    return '<div class="custom_css"></div>';
+  }
+};
+```
+Clone and delete actions are now part of the global API so they can be used as part of custom inline buttons.
+```json
+{
+  "type": "action",
+  "label": "Clone",
+  "id": "clone",
+  "action": "CS.JILE.API.cloneConfiguration",
+  "confirmationDialog": true,
+  "confirmationDialogMessage": "Do you really want to clone?"
+},
+{
+  "type": "action",
+  "label": "Delete",
+  "id": "delete",
+  "action": "CS.JILE.API.deleteConfiguration",
+  "confirmationDialog": true,
+  "confirmationDialogMessage": "Do you really want to delete this configuration?"
+}
+```
+
+**Icon Attribute Type**
+The icon attribute type can be used to display multiple icons within a configuration. To use this attribute type, a function needs to be defined in the schema called `getIcon`. The function passes the config and should return an object of icons. An icon can be a name-value pair to define an out-of-the-box cs-UI-components icon or an HTML string to display a custom icon. This can be set up using csutil.
+
+Schema definition example:
+```json
+{
+  "showInUI": true,
+  "required": false,
+  "type": "Icon",
+  "name": "status",
+  "label": "Status",
+  "getIcons": "exampleGetIcons",
+  "value": "red"
+}
+```
+The following is an example of how the new icon attribute can be used: it will display a custom green, yellow, or red traffic light icon depending on what the value of another attribute 'Decimal Attribute' is currently set to. If the attribute value is too low for a second icon, a standard warning cs-UI-components icon will also be shown.
+```javascript
+exampleGetIcons = function (configuration) {
+  return {
+    warning: {
+      iconName: 'close',
+      color: 'red'
+    },
+    green: '<div class="traffic-light-green">GREEN</div>',
+    red: '<div class="traffic-light-red">RED</div>',
+    yellow: '<div class="traffic-light-yellow">YELLOW</div>'
+  };
+};
+CS.JILE.API.registerAfterAttributeUpdate(
+  (configuration, attribute, currentValue, newValue) => {
+    if (attribute.name === 'Decimal Attribute') {
+      const icons = [];
+      if (newValue > 50000 && newValue <= 100000) {
+        icons.push('yellow');
+      } else if (newValue > 100000) {
+        icons.push('green');
+      } else {
+        icons.push('red');
+        icons.push('warning');
+      }
+      const status = configuration.attributes.get('status');
+      status.value = icons;
+    }
+  }
+);
+```
+
+Icon type attributes allow the display of clickable buttons as well as icons. Setting up these actions in the JSON schema is similar to how icons are already configured, the difference is that instead of `getIcons`, the relevant property is called `getActions`.
+NOTE: It is possible to specify both in the same attribute, displaying a set of icons followed by a set of buttons.
+```json
+{
+  "label": "Icon Type",
+  "name": "Icon_Type",
+  "showInUI": true,
+  "type": "Icon",
+  "getActions": "getActionsWithTooltips"
+}
+```
+The function specified in the `getActions` property (in this case `getActionsTooltips()`) will then be called to fetch the list of buttons that are to be displayed.
+```javascript
+window.getActionsWithTooltips = () => [
+  {
+    editor: function () {
+      console.log('Edit option called', arguments);
+      return '<div>this is an editor</div>';
+    },
+    confirmationDialog: true,
+    confirmationDialogMessage: 'Do you really want to edit this?',
+    icon: {
+      iconName: 'warning',
+      color: 'hotpink'
+    },
+    name: 'Edit',
+    btnType: 'error',
+    btnStyle: 'outline',
+    getTooltip: () => {
+      return {
+        content: 'this is the tooltip of the edit button',
+        delay: 300,
+        stickyOnClick: true,
+        variant: 'warning',
+        height: '100px',
+        padding: '2rem',
+        position: 'bottom-right'
+      };
+    }
+  },
+  {
+    action: function () {
+      console.log('Action option called', arguments);
+    },
+    icon: {
+      iconName: 'warning',
+      color: 'green'
+    },
+    name: 'Do it!',
+    btnStyle: 'outline',
+    hidden: false,
+    getTooltip: () => {
+      return {
+        content: 'this is the tooltip of the Do it! button',
+        delay: 300,
+        stickyOnClick: true,
+        variant: 'warning',
+        height: '100px',
+        padding: '2rem',
+        position: 'bottom-right'
+      };
+    }
+  }
+];
+```
+The function returns a list of button definitions, each of which can fall into two categories: the action or editor buttons.
+The difference between them is that "action" type buttons have an `action` property, which is triggered when the button is clicked, and it is intended to execute an instant action.
+Editor buttons, on the other hand, have an `editor` property, which is a function expected to return an HTML string that will be displayed in a modal pop-up window, similar to how editing `Custom` type attributes works.
+All other properties of the two button types are the same:
+*   **confirmationDialog**/ **confirmationDialogMessage**: whether a confirmation dialogue should be opened before executing the action or closing the editor window.
+*   **icon**: describes the icon of the button (this is similar to how standalone icons are defined).
+*   **name**: the name of the button.
+*   **btnType**: the type of the button (accepted values are: `default`, `error`, `success`, and `transparent`).
+*   **btnStyle**: the style of the button (accepted values are: `initial`, `brand`, and `outline`).
+*   **size**: button size (accepted values are `xsmall`, `small`, `normal`, and `large`).
+*   **color**: the colour of the button.
+*   **getTooltip**: a custom tooltip for this particular button, this is the same as custom tooltips with regular icons.
+
+**Dynamic Tooltips**
+A mechanism for resizable dynamic tooltips exists in ILE as opposed to static ones containing a fixed text or HTML markup. The process for defining these tooltips is slightly different depending on whether we are defining a tooltip for an entire grid cell or for a single icon in an `Icon` type column.
+
+For grid cell tooltips, a tooltip content generator function can be set up like this:
+```json
+{
+  "showInUI": true,
+  "required": true,
+  "exported": true,
+  "type": "Lookup",
+  "name": "Lookup Attribute",
+  "lookupConfig": "OpportunityLookup",
+  "listColumns": "Name",
+  "displayColumn": "Name",
+  "other": "__LookupAttributeReference__",
+  "label": "Lookup Attribute Label",
+  "tooltip": {
+    "generator": "getDynamicTooltip",
+    "variant": "basic",
+    "padding": "1 em"
+  }
+}
+```
+
+For icon tooltips, the tooltip content generator function needs to be specified in the `content` property of the tooltip content function:
+```javascript
+window.getIconsWithTooltips = function () {
+  return {
+    blueQuote: {
+      iconName: 'quote',
+      color: '#0070d2',
+      getTooltip: () => {
+        return {
+          content: getDynamicTooltip,
+          delay: 300,
+          maxHeight: '100px',
+          stickyOnClick: true,
+          position: 'bottom-right'
+        };
+      }
+    }
+  };
+};
+```
+The signature of the tooltip content generator function is the same in both cases:
+```javascript
+window.getDynamicTooltip = function (configuration, attribute) {
+  return new Promise(resolve => setTimeout(resolve, 2000)).then(() =>
+    `<div style="color: olive">
+       Basic tooltip for ${configuration.id} ${attribute.name} ${new Date()}
+     </div>`);
+}
+```
+The function will be passed to the current `configuration` and `attribute` as its input arguments and has to return either an HTML string, an array of strings, a React component, or a Promise that resolves to any of the above. If a promise is returned, the tooltip will display a standard spinner until it is resolved. This allows for calls to fetch data asynchronously and display it as part of a tooltip.
+NOTE: When fetching data from the server for tooltips, it is a good idea to also specify a `delay` property, to avoid quickfire server requests being issued when the user "sweeps" across a column with the mouse.
+
+**Modularised JSON schemas**
+As JSON schemas can grow quite large, a new mechanism for breaking them into smaller chunks has been implemented. Although this feature is entirely optional, its use is strongly encouraged as it helps organize JSON schemas.
+The mechanism is as follows:
+```json
+// ...
+"property": "$include:JSON Schema Fragment"
+// ...
+```
+Where `property` can be the name of any JSON Schema property, and `JSON Schema Fragment` is the name of the JSON Data object that contains the value of the property, which could be any valid JSON: a single value, an object, or even an entire array.
+
+Example:
+Main JSON:
+```json
+{
+  "proposals": "$include:ProposalSchema",
+  // ...
+}
+```
+JSON Data object with name set to `ProposalSchema`:
+```json
+{
+  "enabled": true,
+  "acceptConfirmation": "Do you want to accept?",
+  "deleteButton": {
+    "iconName": "delete",
+    "disabled": true,
+    "labelHidden": true
+  },
+  "statusHighlight": {
+    "Pending": "#eeeeee",
+    "Rejected": "pink"
+  }
+}
+```
+ILE will load the Main JSON, find all the included fragments it needs to load, load them and assemble it all into an effective JSON schema that looks like this:
+```json
+{
+  "proposals": {
+    "enabled": true,
+    "acceptConfirmation": "Do you want to accept?",
+    "deleteButton": {
+      "iconName": "delete",
+      "disabled": true,
+      "labelHidden": true
+    },
+    "statusHighlight": {
+      "Pending": "#eeeeee",
+      "Rejected": "pink"
+    }
+  },
+  // ...
+}
+```
+NOTE: It is possible to include the same fragment twice in two different places, for example, if two or more definitions share a panel schema. This is not only allowed but encouraged to simplify repeated parts of the schema.
+NOTE: The "$include:…" syntax only works in the Main JSON, meaning a fragment can’t recursively include another fragment. This is to avoid potential errors from accidental $include loops or deeply nested includes slowing down the ILE startup process too much.
+
+**Defining Business Logic**
+CSJIL offers several ways of validating each product configuration and each user action:
+*   Required Attributes.
+*   Custom Regular Expression validation against each Attribute in the schema.
+*   Executing CPQ rules using the Configurator Service on Save.
+*   Custom JS actions invoked before and after every standard action and initialised via the registered event listener global functions. (Currently, this will not work on load, and it is necessary to wait until the CS.JILE.API register functions have been initialised).
+
+CPQ rule execution will create Product Configurations in the Product Basket, and any validations will be displayed in CSJIL as well. This part of the rules will not be covered here, but it is recommended to try and use those as much as possible for single configuration validations. For cross-product rules, a custom JS can be written.
+
+Loading custom actions.
+To register event listener actions, the code needs to be stored as a static resource and referenced in CS Util JSON settings. To do that navigate to Setup - Custom Settings - JSON settings - create new:
+*   `name`: `CustomResource/CsjilEditor/{custom name}`
+*   `value`: `{"type":"js","path":"{name of static resource}"}`
+
+Custom resource load order.
+In most cases, the order in which custom resources are loaded doesn’t have any noticeable effect, but for cases where a custom resource must be loaded before ILE is initialised, the resource category called `preloadedResources` can be used instead of `CsjilEditor`.
+Note that this category should only be used when a given resource loading after ILE is proven to be causing a problem.
+
+Using a custom Key with custom actions.
+A CSUTIL key can be passed as a URL parameter for the loading of CSUTIL custom resources. This enables the loading of different custom files for each CSJIL instance.
+For example, if different 'CS.JILE.eventListeners.afterInitialLoad' instances are needed for print and digital Product definitions, then two CSUTIL custom settings can be created and the URL updated to point to the relevant resource.
+*   CSUTIL custom setting name: `CustomResource/Print/initialLoad`
+*   URL: `…&customResourceKey=Print`
+*   CSUTIL custom setting name: `CustomResource/Digital/initialLoad`
+*   URL: `…&customResourceKey=Digital`
+
+**Event listener options**
+*   `beforeSave`: invoked before the Save button logic will proceed. It can be used to prevent Save logic execution in case of a failed business validation.
+    *   `function()`.
+*   `afterSave`: invoked after the Save button logic will proceed.
+    *   `function(success, fail)`
+    *   `success`: A list of successfully saved configurations.
+    *   `fail`: A list of configurations that failed to save.
+*   `beforeConfigurationDelete`: invoked before a Configuration is deleted. To prevent the Delete action, resolve the hook with Boolean `false`; otherwise, it should resolve with Boolean `true`.
+    *   `function (configuration)`.
+*   `afterConfigurationDelete`: invoked after the Configuration is deleted.
+    *   `function (configuration)`.
+*   `beforeConfigurationAdd`: invoked before a new Configuration is added. To prevent the Add action, resolve the hook with Boolean `false`; otherwise, it should resolve with Boolean `true`.
+    *   `function ()`.
+*   `afterConfigurationAdd`: invoked after a Configuration is added.
+    *   `function (configuration)`.
+*   `beforeAttributeUpdate`: invoked before an Attribute is updated. To prevent the Update action, resolve the hook with Boolean `false`; otherwise, it should resolve with Boolean `true`.
+    *   `function(configuration, attribute, currentValue, newValue)`.
+*   `afterAttributeUpdate`: invoked after an Attribute is updated.
+    *   `function(configuration, attribute, currentValue, newValue)`.
+*   `beforeConfigurationClone`: invoked before a Configuration is cloned. To prevent the clone action, resolve the hook with Boolean `false`; otherwise, it should resolve with Boolean `true`.
+    *   `function (configuration)`.
+*   `afterConfigurationClone`: invoked after a Configuration is cloned, can be used to change default values.
+    *   `function (configuration)`.
+*   `afterInitialLoad`: invoked after the page has initially loaded and reloaded after a save or via `CS.JILE.API.reloadConfigurations()`. Can be used to change default values.
+    *   `function (configurations, initialLoad, reloadedConfigIds)` needs to return the updated configurations list.
+*   `afterConfigurationChanges`: invoked once after a set of changes have finished (custom editor, bulk editor, or on the item line level) and after all other event listeners have finished.
+    *   `function (editedConfigurations)` needs to return the updated configurations list.
+*   `filterPicklist`: Invoked after every change, filters the picklist options.
+    *   `function (configurations, attribute, pickListValues)` needs to return a filtered array of picklist values.
+*   `filterLookupValues`: Invoked when a list of lookup options is retrieved.
+    *   `function (configurations, attributes, lookupValues)` needs to return a filtered array of lookup values.
+
+Registering an Event Listener.
+Each event listener is registered using an associated register function of the form: `CS.JILE.API.registerEventListernerName`.
+Here is an example of registering event listeners:
+```javascript
+//Wait for the event listeners to be initialized, then set the attribute called 'Name' to read-only //with a new value on load and new default value when adding a new configuration.
+waitForEventListeners = function () {
+  if (CS && CS.JILE && CS.JILE.API) {
+    CS.JILE.API.registerAfterInitialLoad((configurations, initialLoad) => {
+      if (!initialLoad) {
+        return Promise.resolve(configurations);
+      }
+      for (var i = 0; i < configurations.length; i++) {
+        configurations[i].updateAttribute('Name', {
+          'value': 'NEW ONLOAD VALUE',
+          'displayValue': 'NEW ONLOAD VALUE',
+          'readOnly': true
+        });
+      }
+      return Promise.resolve(configurations);
+    });
+    CS.JILE.API.registerAfterConfigurationAdd((configuration) => {
+      configuration.updateAttribute('Name', {
+        'value': 'NEW AfterConfigurationAdd VALUE',
+        'displayValue': 'NEW AfterConfigurationAdd VALUE'
+      });
+      return Promise.resolve(true);
+    });
+  } else {
+    setTimeout(() => {
+      waitForEventListeners();
+    }, 100);
+  }
+}
+waitForEventListeners();
+```
+
+**View Modes**
+The 'mode' of CSJIL can be set using a URL parameter and can be changed with the global API. There are two options: `view` and `edit`. When in `view` mode, everything can be viewed but nothing can be edited. When in `edit` mode, everything can be edited as normal. Edit mode is the default.
+Example usage:
+`…/JileEditor?basketId=a0d1t000000q5XU&schemaId=a031t00000C11Wn&definitionId=a0i1t000001JDHBAA4&mode=view`
+Or
+`CS.JILE.API.setMode(‘edit’);`
+
+**Dynamically updating standard and custom buttons**
+All buttons can be hidden and disabled using a global API. These functions can be called within all existing event listeners.
+
+Show and hide buttons.
+Standard buttons can now be hidden from view using the following globally available functions:
+*   `CS.JILE.API.deleteConfigurations.showInUI(showInUI:boolean)`
+*   `CS.JILE.API.cloneConfigurations.showInUI(showInUI:boolean)`
+*   `CS.JILE.API.addConfigurations.showInUI(showInUI:boolean)`
+*   `CS.JILE.API.saveConfigurations.showInUI(showInUI:boolean)`
+*   `CS.JILE.API.importConfigurations.showInUI(showInUI:boolean)`
+    *   `showInUI`: defines if the button should be shown in the UI or not.
+
+Custom buttons can be hidden using the following function:
+*   `CS.JILE.API.hideCustomButton(hide:boolean, customButtonId:string)`
+    *   `hide`: defines if the custom button should be hidden in the UI or not.
+    *   `customButtonId`: Unique Id for the custom button defined in the schema.
+
+Disable and enable buttons.
+Standard buttons can now be disabled using the following globally available functions:
+*   `CS.JILE.API.deleteConfigurations.isActive (isActive:Boolean)`
+*   `CS.JILE.API.cloneConfigurations.isActive(isActive:boolean)`
+*   `CS.JILE.API.addConfigurations.isActive(isActive:boolean)`
+*   `CS.JILE.API.saveConfigurations.isActive(isActive:boolean)`
+*   `CS.JILE.API.importConfigurations.isActive(isActive:boolean)`
+    *   `isActive`: defines if the button should be active in the UI or not.
+
+Custom buttons can be disabled using the following function:
+*   `CS.JILE.API.disableCustomButton(disable:boolean, customButtonId:string)`
+    *   `disable`: defines if the custom button should be disabled in the UI or not.
+    *   `customButtonId`: Unique Id for the custom button defined in the schema.
+
+Pre-defined custom button actions.
+Standard actions `Clone`, `Delete`, and `Add` can also be used in custom buttons. To configure them in the JSON schema, a custom button needs to be defined in the `buttons` section of the JSON schema, like all other custom buttons.
+```json
+"buttons": [
+  {
+    "type": "action",
+    "label": "Clone stuff",
+    "id": "clone",
+    "action": "CS.JILE.API.cloneConfigurations.clone"
+  },
+  {
+    "type": "action",
+    "label": "Delete stuff",
+    "confirmationDialog": true,
+    "confirmationDialogMessage": "Do you really want to delete this configuration?",
+    "action": "CS.JILE.API.deleteConfigurations.delete"
+  },
+  {
+    "type": "action",
+    "label": "Add",
+    "id": "add",
+    "confirmationDialog": true,
+    "confirmationDialogMessage": "Do you really want to add a configuration?",
+    "action": "CS.JILE.API.addConfiguration"
+  }
+]
+```
+These custom buttons will have their own labels and confirmation messages. They can also be placed into dropdown button groups.
+Note that these buttons will be treated as entirely new, custom buttons - so it's likely desirable to disable the standard versions in the JSON schema to reduce screen clutter.
+```json
+// ...
+"deleteConfigurations": {
+  "showInUI": false
+},
+"addConfigurations": {
+  "showInUI": false
+},
+"cloneConfigurations": {
+  "showInUI": false
+},
+// ...
+```
+
+**Reload configurations from Salesforce**
+`CS.JILE.API.reloadConfigurations(configIds:string[])`
+Calling this function will cause ILE to reload a list of product configurations from Salesforce. The function expects a single argument: a list of product configuration Ids to reload.
+When loading is finished, the `afterInitialLoad` event is triggered just like after a reload initiated by saving, but with a new, third argument that contains the list of product configuration Ids that have been reloaded.
+
+**Adding custom configuration error messages**
+Custom configuration level error messages can be set using custom buttons and from event listeners. A unique key is used to identify the error message, and error messages remain on the configuration until the remove method has been called. Error messages can be created in custom buttons, custom editors, and event listeners.
+Method signatures:
+*   `CS.addErrorMessage(configurationGuid: string, key: string, message: string)`
+*   `CS.removeErrorMessage(configurationGuid: string, key: string)`
+Example usage:
+`CS.addErrorMessage(configuration.guid, 'CustomButtonKey1', 'Error message from custom button 1.');`
+`CS.removeErrorMessage(configuration.guid, 'CustomButtonKey1');`
+
+**Filter picklists**
+Picklist options can now be filtered depending on other attributes of a configuration. Simply register a filter picklist function, and that function will be used after every change to ensure the list of options is always up to date.
+The filter function is passed the relevant configuration and picklist attribute as well as the unfiltered picklist options. The function needs to return a new list of picklist options.
+`filterPicklist(configuration: Configuration, attribute: Attribute, picklistValues: Array<string>): Promise<Array<string>>;`
+The following example implementation filters a list of options depending on a Boolean attribute.
+```javascript
+CS.JILE.API.registerFilterPicklist((configuration, attribute, picklistValues) => {
+  let value = configuration.attributes.get('boolean attribute').value;
+  if (typeof value === 'string' || value instanceof String) {
+    value = value.toLowerCase() === 'true' || value.toLowerCase() === 'yes';
+  }
+  if (value) {
+    return ["12 months"];
+  }
+  return picklistValues;
+});
+```
+If a currently selected picklist value is filtered from the list of valid options, then the attribute will be reset to the default value defined in the schema. If no default value was set, then the attribute will be set to an empty string.
+
+**Row Highlighting**
+Full rows in the grid view can now be highlighted in any standard CSS color. Simply set the configuration property `highlightColor` in any event listener to update the highlighting in the grid for that configuration. An empty string is used for transparent.
+
+**Custom Cell Tooltips**
+A cell tooltip option is now available in grid view. A user can now set a `tooltip` field on the attribute in any event listener and in the schema. The tooltip will appear over the cell when moused over. There is an option to delay the appearance of the tooltip (in milliseconds). Finally, the contents of the tooltip can either be one line of text, an array of text (one element per line), or custom HTML.
+```json
+"attributes": [
+  {
+    "showInUI": true,
+    "required": true,
+    "type": "date",
+    "name": "Date Attribute",
+    "tooltip": {
+      "text": [
+        "I'm from the schema",
+        "I'm a second line"
+      ],
+      "delay": 300
+    }
+  },
+  {
+    "type": "string",
+    "name": "Name",
+    "value": "DefaultName",
+    "tooltip": {
+      "text": "I'm a single line",
+      "delay": 0
+    }
+  }
+]
+```
+```javascript
+CS.JILE.API.registerAfterAttributeUpdate(
+  (configuration, attribute, oldValue, newValue) => {
+    attribute.tooltip = {
+      text: [attribute.name, 'oldValue: ' + oldValue],
+      delay: 300
+    };
+    if (attribute.name === 'Decimal Attribute') {
+      attribute.tooltip = {
+        component: "<div class='custom_css'>I am a decimal attribute<div>",
+        delay: 500
+      };
+    }
+  }
+);
+```
+Further to `text`, `component`, and `delay`, the supported tooltip properties are:
+*   **variant**: Color variant of tooltip (possible values: 'info' / 'warning' / 'error' / 'success' / 'basic').
+*   **position**: Initial tooltip position; it will automatically change if the tooltip popup doesn’t have space to open (possible values: `top-right` / `top-left` / `top-center` / `bottom-right` / `bottom-left` / `bottom-center`).
+*   **height**: Custom tooltip height, takes any height value as a string, supports auto height (e.g., 'auto' / '5rem' / '150px').
+*   **width**: Custom tooltip width, takes any width value as a string, supports auto width (e.g., 'auto' / '5rem' / '150px').
+*   **padding**: Tooltip padding, takes any padding value as a string (e.g., 'auto' / '5rem' / '150px').
+
+It is also possible to override the contents of the tooltip just before it opens by listening to the `beforeTooltipDisplay` event.
+```javascript
+CS.JILE.API.registerBeforeTooltipDisplay((attr, config, setTooltipContent, setSpinner) => {
+  function attrValue(name) {
+    return config.attributes.get(name.toLowerCase())?.value || 'Not found';
+  }
+  if (attr.name === 'Select List Attribute') {
+    setSpinner(true);
+    setTimeout(() => {
+      try {
+        setTooltipContent(`<div>
+           Special tooltip: ${attr.value} <b>${attrValue('Calculation Attribute')}</b>
+         </div>`);
+      } finally {
+        setSpinner(false);
+      }
+    }, 2000);
+  }
+});
+```
+
+**Show and Hide the Loading Spinner**
+The loading spinner is available to be used at any point using the global API:
+`CS.JILE.API.showSpinner(showInUI: boolean)`
+
+**Using Dropdowns and Groups in Custom Buttons**
+Custom buttons can be formatted into dropdowns and groups. The button structure remains unchanged in the schema with the exception of a simple wrapping object. This object has a field called "type" which can be either "dropdown" or "group". If the type is dropdown, then an optional "name" field can be used to name the dropdown.
+For example, the following will produce two dropdowns and a group. The first dropdown named Actions with 2 buttons in, the second dropdown named Actions2 with 1 button in it, and finally a group of 2 buttons.
+```json
+"buttons": [
+  {
+    "type": "dropdown",
+    "name": "Actions",
+    "buttons": [
+      {
+        "type": "editor",
+        "label": "Example Custom button",
+        "id": "unique_id_1",
+        "editor": "exampleCustomButtonEditor",
+        "confirmationDialog": true,
+        "confirmationDialogMessage": "This is a custom message!"
+      },
+      {
+        "type": "editor",
+        "label": "Example Custom button2",
+        "id": "unique_id_2",
+        "editor": "exampleCustomButtonEditor2",
+        "confirmationDialog": false
+      }
+    ]
+  },
+  {
+    "type": "dropdown",
+    "name": "Actions2",
+    "buttons": [
+      {
+        "type": "editor",
+        "label": "Example Custom button3",
+        "id": "unique_id_3",
+        "editor": "exampleCustomButtonEditor3",
+        "confirmationDialog": true,
+        "confirmationDialogMessage": "This is a custom message!"
+      }
+    ]
+  },
+  {
+    "type": "group",
+    "buttons": [
+      {
+        "type": "editor",
+        "label": "Example Custom button 4",
+        "id": "unique_id_4",
+        "editor": "exampleCustomButtonEditor4",
+        "confirmationDialog": true
+      },
+      {
+        "type": "editor",
+        "label": "Example Custom button 5",
+        "id": "unique_id_5",
+        "editor": "exampleCustomButtonEditor5",
+        "confirmationDialog": true
+      }
+    ]
+  }
+]
+```
+If the button requires a modal dialog to display its contents into, the properties of the dialog can be defined like this:
+```json
+buttons: [{
+  type: 'editor',
+  label: 'Example Custom button',
+  id: 'unique_id_1',
+  editor: 'exampleCustomButtonEditor',
+  modal: {
+    size: 'large',
+    CSModalHeader: {
+      title: 'Large - Title'
+    }
+  }
+}]
+```
+Possible values for `size` are: `'xsmall'` | `'small'` | `'medium'` | `'large'` | `'xlarge'`.
+
+**Programmatic filtering of custom lookup data**
+When editing lookup type attributes in bulk edit mode, not all values may be applicable for all selected configurations. To address this requirement, a new event is fired every time a list of lookup options is retrieved, allowing the customer to further filter the list, removing options that aren’t applicable. The listener for this event looks like this:
+```javascript
+CS.JILE.API.registerFilterLookupValues(async (configurations, attr, options) => {
+  let ret = options;
+  if (attr.name === 'my lookup attribute') {
+    console.log('Filtering', options, configurations);
+    configurations.forEach(config => {
+      const name = config.attributes.get('name').value;
+      if (name?.length) {
+        ret = ret.filter(option => option['Name'].includes(name));
+      }
+    })
+    console.log('Filtering result', ret);
+  }
+  return ret;
+});
+```
+This example demonstrates how to exclude all lookup options for attribute `my lookup attribute` whose name doesn’t contain the value of the separate string attribute `name`. This logic doesn’t make much sense in the real world but it shows how any kind of extra filtering logic can be implemented.
+The event listener will receive three arguments: an array of configurations (if there is only one configuration involved, it will still be an array of one), the attribute in question, and the list of options retrieved from the server.
+The return value has to be the filtered list of options.
+
+**Loading a lookup programmatically**
+The function `CS.JILE.API.getLookupDisplayValue()` can be used to load display values for a given lookup value. This is useful, for example, for complex calculation attributes or for determining the display value of a hard-coded lookup value.
+When called with the name and the value (SalesForce Id) of a lookup attribute, it will return a promise that resolves to the display value configured for that lookup.
+
+**Opening the JileEditor Page**
+The main CSJIL Visualforce page, JileEditor, has the following input parameters:
+*   **basketId** (Required): The Id of the basket where all configurations will be loaded from and saved to.
+*   **schemaId** (Required): The schema that defines the attribute structure.
+*   **definitionId** (Required): A comma-separated list of all the Product Definition Ids that define the product configurations used on the page.
+*   **loadSize** (Optional): The number of configurations to load in one batch from the basket. This is needed to avoid hitting governor limits when loading large numbers of configurations from the basket. All configurations are loaded at once by default.
+*   **mode** (Optional).
+*   **customResourceKey** (Optional): A CSUTIL key used for loading CSUTIL custom resources. This enables the loading of different custom files for each CSJIL instance.
+*   **saveSize** (Optional): The whole save process can be batched into smaller groups of configurations. The default number of configurations is 100, which should be enough for nearly all cases.
+*   **legacyInlineCustomEditorButton** (Optional): Switch to legacy custom button editor function calling scheme.
+
+**Locale**
+Decimal.
+The decimal attribute will use the current user’s locale to determine how to display the value. When editing a value, the user should be using the correct decimal separator for their region (e.g., '.' or ','). A user can use a group separator as well while editing. Once the user has stopped editing, the decimal will be formatted to include the group separator.
+
+Currency.
+When editing a currency type attribute, it will work exactly like a decimal attribute. When a currency attribute is not being edited, the correct currency symbol will be added in the correct position using the current user’s locale information from Salesforce.
+
+Date.
+The user’s locale will be used to format all dates used within CSJIL.
+
+**Global variables**
+There are three global variables in CSJIL to help localise custom editors, buttons, and formatter.
+`CS.JILE.userInfo: { … currencySymbol: '{!currencySymbol}', currencyCode: '{!currencyCode}', userLocale: '{!userLocale}', … }`.
+
+**Toastr**
+The toastr library is globally available in CSJIL to allow custom messages to be displayed to the user.
+For example, the following could be placed in the 'beforeConfigurationClone' event listener:
+`toastr.error('Unable to clone a configuration when the name field is empty.', 'Error');`
+Which would result in the following toastr appearing in the top right of the screen for 5 seconds.
+
+**Server-side filtering of configurations**
+The configurations displayed in CSJIL can be filtered before being displayed to the user. Simply implement the `JileConfigurationFilter` interface and add your created class name to the URL as the `configFilter` parameter.
+```apex
+global interface JileConfigurationFilter {
+  String getConfigurationFilterClause(Map<String, String> params);
+}
+```
+The return string of the `getConfigurationFilterClause()` method will be appended to a SOQL statement as an ‘AND' to reduce the existing configurations. The method is passed all URL parameters which can be used as part of the filter. For example, the below implementation class uses an additional parameter called totalPrice:
+`…&configFilter=TestConFilter_WhereClauseTotalPrice&totalPrice=0`
+```apex
+global class TestConFilter_WhereClauseTotalPrice implements csjil.JileConfigurationFilter {
+  public String getConfigurationFilterClause(Map<String, String> params) {
+    String totalPrice = (String) params.get('totalPrice');
+    String queryString = 'cscfga__Total_Price__c=' + totalPrice;
+    return queryString;
+  }
+}
+```
+
+**Restricted attribute names**
+The grid view has three predefined columns, and as a consequence, the following three names can no longer be used as attribute names: `’__guid’`, `’__rowSelection’`, and `’__rowValidation’`.
+
+**CSV Import**
+The CSV import functionality allows the user to import large numbers of Product Configurations from a CSV file. Attributes can then be edited as needed before saving the imported product configurations to the basket.
+There are some basic rules users should follow to successfully use CSV import:
+1.  The first line in a CSV file should contain attribute definition names (or labels if the `exportWithLabels` property is set to `true` in the JSON schema).
+2.  Columns are comma-separated.
+3.  For escaping characters, please use quotes.
+4.  Dates should be in the yyyy-mm-dd format.
+5.  Numbers and currency should be plain numbers, not locale-specific, and without currency symbols.
+6.  Calculation attributes should not be in a CSV file.
+7.  Use Lookup display values, not IDs for the lookups.
+
+In cases when CSV files are prepared manually, it is highly recommended to use a specialized CSV editor for editing and viewing CSV files to prevent errors. If the CSV file contains errors, the application will notify the user after import with a toaster error message.
+
+Steps required to import product configurations using the CSV import:
+1.  Prepare the CSV file (make sure to follow the above-mentioned rules).
+2.  On the Inline Editor screen, click the Import button.
+3.  In the resulting pop-up, click on 'Choose a file…' and select the CSV file, then click 'Apply'.
+4.  Users should now have all product configurations in the Inline Editor. They can be further edited and saved to the basket.
+Example of the CSV file with CSV editor:
+[Image of CSV file example in editor]
+The results of performing a CSV import of the given example:
+[Image of import results]
+
+**CSV Export**
+The `Export` button can be used to export all the configurations into a CSV file.
+
+Setup.
+By default, CSV Export exports every regular (i.e., not calculation, icon, or panel) attribute defined in the JSON schema. For fine-grained control of the export logic, each attribute can have an optional `exported` property that specifies whether that property is to be exported.
+```json
+{
+  "showInUI": true,
+  "required": false,
+  "exported": false,
+  "sequence": 6,
+  "type": "String",
+  "name": "Do not export me",
+  "value": "Default value"
+}
+```
+The default value of the `exported` property is `true`, meaning that in the absence of this property every regular attribute is exported.
+Another property that affects CSV Export is `sequence`, which determines the order in which attributes show up in each line of the export file. (Note: this property also controls the order of columns in grid view).
+
+Calculation attributes.
+In CSV Export/Import, calculation type attributes are by default completely ignored. As they don’t contain a value that is saved with the configuration, they have to be reconstructed after the CSV Import.
+However, it is still possible to specify the `exported` property for them in the JSON schema, allowing calculation attributes to be exported in the CSV file. When importing the same CSV back, the values of calculation attributes are still ignored (as they need to be properly recalculated from their main attributes).
+Note though that in the absence of the `exported` property, they are by default omitted from the output (as opposed to regular attributes, which are exported by default).
+Example:
+```json
+{
+  "showInUI": true,
+  "required": false,
+  "exported": true,
+  "sequence": 4,
+  "type": "Calculation",
+  "name": "Lookup Type",
+  "lookup": "Lookup Attribute",
+  "displayColumn": "Type",
+  "readOnly": true
+}
+```
+
+"Upsert" existing lines on import.
+By default, CSV Import treats every imported line as new, which is useful in certain scenarios but doesn’t allow for a workflow of export -> modify -> re-import.
+To support this type of workflow, it is also possible to specify an `allowImportUpsert` property in the JSON schema. Setting it to `true` will result in the SalesForce ID of each line being exported along with all the other exportable columns, and on import, this ID column will be used to determine which existing line to update. If the ID value is left empty, a new line will be created instead.
+
+NOTES:
+*   The `allowImportUpsert` flag defaults to `false`.
+*   If the basket contains line items that haven’t been saved previously (and thus have no SalesForce ID yet), the user will be presented with a warning on export.
+*   If ILE fails to match a non-empty ID from the CSV file to any of the lines in the basket on import, that row will fail with an error message indicating this fact, but all the other rows will be imported as normal.
+
+Multiple definitions.
+To handle exports/imports involving lines belonging to different product definitions, a fixed column called `__definition`, containing the name of the product definition, is also automatically exported. Attempting to import CSV files without this column will result in an error.
+
+**Programmatic Guarantee Proposals**
+The Programmatic Guarantee Proposals feature works only in conjunction with the Media Sales Console application. Using this feature, users can propose changes to product parameters through connected ad manager interfaces. These proposals will then show up in Inline Editor and can be incorporated into the line items under negotiation, or they can be rejected.
+An extra button can be configured to open the proposals browser window. The button is displayed in the Inline Editor "Action" column.
+
+The proposal browser shows the current attributes of the product and all the active proposals associated with it.
+Proposals can be accepted, rejected, or deleted.
+*   **Accepting a proposal** will mark the proposal as accepted and copy all the proposed values into the product.
+*   **Rejecting the proposal** will mark the proposal as rejected.
+*   **Choosing the ’Delete’ option** will inactivate the proposal. Permanent deletion of inactivated proposals is up to administrators and will depend on factors like audit trail requirements.
+
+In line with other changes made in the Inline Editor application, these changes only take effect when the basket is saved!
+
+Setup.
+Prerequisites:
+*   This feature only works in conjunction with the Media Sales Console (MSC) package build >= 35.6.
+*   The rest of Inline Editor functionalities will work with any version of MSC, but this feature requires an MSC version built with Proposal support.
+*   Compatible versions of MSC will create two Plugin/… entries in the JSON Settings custom settings, which point to the remote actions required for the Proposal feature to work.
+    *   Note: In the absence of these plugins, enabling proposals (as described below) will result in error messages.
+
+JSON Schema setup:
+The first thing to set up is to create a "proposals" block in the JSON schema:
+```json
+"proposals": {
+  "enabled": true,
+  "acceptConfirmation": "Do you want to accept?",
+  "deleteButton": {
+    "iconName": "delete",
+    "iconDisplay": "icon-only"
+  },
+  "statusHighlight": {
+    "Pending": "#eeeeee",
+    "Rejected": "pink",
+    "Accepted": "green"
+  }
+}
+```
+*   **enabled**: is mandatory; if set to `false`, none of the proposal features will be visible.
+*   **acceptConfirmation**, **rejectConfirmation**, **deleteConfirmation**: Confirmation messages for their respective operations. They are optional; in their absence, no confirmation will be required for those operations.
+*   **acceptButton**, **rejectButton**, **deleteButton**: Optional formatting parameters for accept/reject/delete buttons. They are the standard CSButton props. Typical props to use are:
+    *   **btnStyle**: one of `initial`, `brand`, or `outline`.
+    *   **btnType**: one of `default`, `error`, `success`, or `transparent`.
+    *   **color**: HTML colour constant.
+    *   **iconColor**: as above.
+    *   **iconDisplay**: one of `default`, `icon-only`, or `no-icon`.
+    *   **iconName**: icon name either from the CS or the SLDS collection.
+    *   **iconOrigin**: one of `cs` or `slds`.
+    *   **iconPosition**: `left` or `right`.
+    *   **label**: Override the default label value for the button.
+    *   **labelHidden**: if set to `true`, the label will not be displayed.
+    *   **size**: one of `xsmall`, `small`, `normal`, or `large`.
+    *   **width**: `auto` or `max`.
+    *   **statusHighlight**: Optional setting to highlight proposal rows based on their status. The three status values are Pending, Accepted, and Rejected; highlighting can assign an HTML colour string to each of them.
+
+The second thing that needs configuring is the button that opens the Proposals popup:
+```json
+"configurationButtons": [
+  {
+    "type": "action",
+    "label": "Proposals",
+    "id": "__proposals"
+  }
+  // ...
+]
+```
+This is a standard `action` type configuration button, set up in exactly the same way as any other configuration button, except its Id must be `__proposals`.
+And thirdly, all the attributes to be displayed in the proposals window also have to be marked with `"negotiable": true` in the JSON Schema. This also includes attributes like calculations or a "Name" attribute that don’t take an active part in the negotiation process itself but are used to provide extra information to the user in the proposals grid.
+Note: For an attribute to appear in the proposal grid, both `negotiable` and `showInUI` flags need to be set to `true`.
+By default, the proposal grid will display all attributes that the main grid displays (except for Custom or Panel types).
+This can be further restricted by adding a `negotiable` property to the JSON Schema attribute definition block and setting it to `false`. Doing so will result in the attribute still being visible in the main grid but absent from the proposal grid.
+JSON Schema example:
+```json
+{
+  "showInUI": true,
+  "required": false,
+  "exported": true,
+  "negotiable": false,
+  "sequence": 4,
+  "type": "Calculation",
+  "name": "Lookup Type",
+  "lookup": "Lookup Attribute",
+  "displayColumn": "Type",
+  "readOnly": true
+}
+```
+
+**Programmatic Guarantee Events**
+`beforeProposalsDisplay`.
+The ILE API exposes a `beforeProposalsDisplay` event that is triggered every time the proposal window is about to open. As a `before` type event, the value returned from the event handler can affect what is happening afterward.
+An example event listener will look like this:
+```javascript
+CS.JILE.API.registerBeforeProposalsDisplay((currentConfiguration, proposals) => {
+  console.log('Id of current configuration', currentConfiguration.id);
+  const calculateProposalDisplay = proposal => {
+    if (proposal.status === 'Rejected') {
+      console.log('proposal ' + proposal.id + ' rejected');
+      return {
+        visible: false
+      };
+    }
+    if (proposal.status === 'Pending') {
+      // only allow proposals that don't decrease the "Decimal attribute"
+      // to be accepted
+      const decimalDecreased =
+        proposal.configuration.getAttributeByName('Decimal attribute').value <
+        currentConfiguration.getAttributeByName('Decimal attribute').value;
+      return {
+        visible: true,
+        buttons: {
+          accept: !decimalDecreased,
+          //this is to demonstrate that missing button flags default to true
+          //reject: true,
+          delete: false
+        }
+      }
+    }
+    // we don't return a value for the rest of the proposals; if we do this,
+    // by default the proposal and all the buttons will be visible
+  }
+  // construct a return record where the key is the proposal id and the value is the
+  // calculated visibility status object
+  return Object.fromEntries(proposals.map(p => [p.id, calculateProposalDisplay(p)]));
+});
+```
+The event listener receives two arguments: `currentConfiguration`, which contains the line item whose proposals we’re about to display, and `proposals`, an array of all proposals recorded against that line item.
+The expected return value should be a single object with the following structure:
+```json
+{
+  "proposal_id1": {
+    visible: false
+  },
+  "proposal_id2": {
+    visible: true,
+    buttons: {
+      accept: false,
+      reject: true,
+      delete: true
+    }
+  }
+}
+```
+Each property key is an Id of a proposal, and the value can either hide that proposal entirely (`{ visible: false }`) or can control which action buttons are displayed alongside the proposal.
+The three buttons are called `accept`, `reject`, and `delete`, and their values default to `true`, meaning if a button name is missing, they will be displayed. Similarly, if the event listener doesn’t provide an entry for a proposal at all, it will default to being visible with all its action buttons visible too.
+
+`afterProposalAction`.
+This event is triggered after one of the action buttons (accept/reject/delete) is clicked. This allows for extra processing after a proposal is handled, for example updating a `ProposalStatus` attribute on the main configuration.
+Note: In line with the Inline Editor principles, any proposal actions are only committed to the server when the basket is saved; this new event doesn’t change any of that.
+```javascript
+CS.JILE.API.registerAfterProposalAction((action, proposal, configuration) => {
+  console.log('AfterProposalAction triggered!');
+  console.log('Action: ', action);
+  console.log('Proposal: ', proposal);
+  console.log('Configuration: ', configuration);
+});
+```
+The three arguments for event listeners are:
+*   **action**: one of `"accept"`, `"reject"` or `"delete"`.
+*   **proposal**: the proposal record involved.
+*   **configuration**: the configuration the proposal belongs to.
+
+**Support for packages and multiple definitions**
+ILE supports the editing of complex baskets containing lines from multiple definitions and complete packages of products.
+
+Multiple definitions.
+To allow ILE to load baskets that contain products belonging to different definitions, a number of steps needs to be taken:
+ILE URL.
+The URL parameter `definitionId` (as described in the Opening the JileEditor Page section of the User Guide) has to contain a comma-separated list of all the definition ids that are to be handled.
+NOTE: Depending on how and where the URL is constructed, the comma may need to be URL encoded as `%2C`.
+
+CSV Export/Import.
+Exported CSV files starting from R36 will contain the new special column `__definition` with the definition name in it. These can be re-imported without any problem. However, any CSV files exported from older versions of ILE will not be re-importable unless this column is manually added to them.
+
+Panel type columns.
+As different definitions can contain different attributes, the columns of the grid should only contain shared attributes (i.e., attributes that have the same name and type in all the definitions), and all other attributes should be moved into one or more `Panel` type attributes. To allow for this, the Panel setup (as described in the Panel attribute section of the User Guide) has been extended. Existing setups should continue to work as documented there (with attributes displayed on the panel defined under `panelSchema`), but there is a new way to handle different panel content for different definitions:
+```json
+// old setup, same panel for every definition
+// ...
+"panelSchema": panel schema for every definition
+// ...
+
+// new setup, separate panels for each definition
+// ...
+"panelSchemas": {
+  "definitionName1": panel schema for definitionName1,
+  "definitionName2": panel schema for definitionName2
+  // ...
+}
+```
+A single panel attribute can only contain one of the above. `panelSchema` and `panelSchemas` can’t be mixed.
+
+Add new configuration button.
+Clicking it opens a dialog window with all the product definitions listed in the `definitionId` URL parameters and the categories they are in, in a hierarchical structure.
+The product selection dialog supports filtering and searching to more easily find the specific config, the display of additional information for each definition, as well as the selection of multiple products (or indeed the same product multiple times) to be added in a single operation.
+
+Columns visible in this dialog are customizable through the JSON schema, by adding a `definitionColumn` property:
+```json
+"definitionColumns": [
+  {
+    "key": "name",
+    "header": "Name",
+    "width": "60%"
+  },
+  {
+    "key": "quantity",
+    "header": "Quantity"
+  },
+  {
+    "key": "recurringCharge",
+    "header": "Recurring charge"
+  }
+]
+```
+
+Filter definitions.
+The list of product definitions available for selection can be pre-filtered by defining an event listener in `CS.JILE.API.registerFilterActiveDefinitions()`. Every time the product selection dialog is opened, the listener will be called with a hierarchy tree containing all the product definitions and is expected to return a promise of the filtered tree.
+Example 1:
+```javascript
+CS.JILE.API.registerFilterActiveDefinitions(async (root) => {
+  const filter = (root) => {
+    root.records = root.records.filter(def => def.fields.Custom_Field__c !== 42);
+    root.categories.forEach(category => filter(category));
+    return root;
+  }
+  return filter(root);
+});
+```
+This example will only allow definitions whose `Custom_Field__c` field is set to any value that is not 42.
+NOTE: The `fields` property of each offer will contain all field values of the `cscfga__Product_Definition__c` object, including built-in ones.
+Example 2:
+```javascript
+CS.JILE.API.registerFilterActiveDefinitions(async (root) => {
+  const filter = (root) => {
+    root.categories = root.categories.filter(cat => !cat.name.includes('unused'));
+    root.categories.forEach(category => filter(category));
+    return root;
+  }
+  return filter(root);
+});
+```
+This example will only allow categories whose name is set to any value that does not include 'unused'.
+
+`beforeConfigurationAdd` event.
+The semantics of this event has been extended; the listener will now also receive the Id of the definition that is to be added. This is transparent to existing handlers, but new ones can use this extra information to fine-tune their behavior.
+
+Offer and package support.
+Offers are a collection of pre-configured products that can be added to a basket as a single unit and have been used in other CloudSense products for a long time. ILE supports the addition of these offers to the current basket, as well as the newly introduced concept of package offers. These differ from a regular offer by having a main (header) product that controls the pricing of the entire package and one or more "regular" lines that are also part of the package. When added to the basket, these packages are kept together, and individual lines can’t be added or removed from them. Packages in the basket are displayed as a set of rows that are collapsible to show only the header row.
+
+Package offer header row.
+1.  An offer will not be recognized as a "package offer" unless it contains a special configuration that is marked as the "header line" of the package.
+2.  To mark a configuration as a "header line", the following steps need to be taken during the setup of the product definitions:
+    *   Create a Boolean type attribute that is set to `true` for the header line. Typically, this would mean that the header line will have a separate product definition, in which a calculation attribute to signal that this is a header is created.
+    *   Mark this attribute in the ILE JSON Schema as a header row indicator:
+    ```json
+    {
+      "attributes": [
+        {
+          "name": "header attribute",
+          "required": false,
+          "showInUI": false,
+          "type": "boolean",
+          "packageHeaderIndicator": true
+        }
+      ]
+    }
+    ```
+    *   NOTE: Only one header line per package is allowed.
+
+The `Add offer` button.
+Clicking the "Add Offer" built-in global action button will open a selection window with all the active offers and categories they are in, in a hierarchical structure.
+The offer selection dialog supports filtering and searching to more easily find the specific offer, the display of additional information for each offer, as well as the selection of multiple offers (or indeed the same offer multiple times) to be added in a single operation.
+
+Columns visible in this dialog are customizable through the JSON schema, by adding an `offerColumns` property:
+```json
+"offerColumns": [
+  {
+    "key": "name",
+    "header": "Name",
+    "width": "60%"
+  },
+  {
+    "key": "quantity",
+    "header": "Quantity"
+  },
+  {
+    "key": "recurringCharge",
+    "header": "Recurring charge"
+  }
+]
+```
+
+Controlling visibility.
+Similarly to other built-in ILE buttons, the visibility of the Add Offer button can be controlled in the JSON data:
+```json
+"offerConfigurations": {
+  "isActive": true,
+  "showInUI": true
+}
+```
+
+Filter offers.
+The list of offers available for selection can be pre-filtered by defining an event listener in `CS.JILE.API.registerFilterActiveOffers()`. Every time the offer dialog is opened, the listener will be called with a hierarchy tree containing all the offers and is expected to return a promise of the filtered tree.
+Example:
+```javascript
+CS.JILE.API.registerFilterActiveOffers(root => {
+  const filter = (root) => {
+    root.records = root.records.filter(offer => offer.fields.Custom_Field__c !== 42);
+    root.categories.forEach(category => filter(category));
+    return root
+  }
+  return filter(root);
+});
+```
+This example will only allow offers whose `Custom_Field__c` field is set to any value that is not 42.
+NOTE: The `fields` property of each offer will contain all field values on the offer SObject, including built-in ones.
+Example 2:
+```javascript
+CS.JILE.API.registerFilterActiveOffers(root => {
+  const filter = (root) => {
+    root.categories = root.categories.filter(cat => !cat.name.includes('unused'));
+    root.categories.forEach(category => filter(category));
+    return root
+  }
+  return filter(root);
+});
+```
+This example will only allow categories whose name field is set to any value that does not include 'unused'.
+
+Initialising configurations before adding.
+The `beforePackageAdd` event listener allows dynamic initialization of configurations when adding them from an offer. This is similar to `afterConfigurationAdd` (which is also called in these scenarios) but it also provides information about the originating offer.
+Example:
+```javascript
+CS.JILE.API.registerBeforePackageAdd((packageInfo, configurations) => {
+  configurations.forEach(config => {
+    config.updateAttribute('Name', {
+      value: `From ${packageInfo.originatingOffer.name}`
+    });
+  });
+  return Promise.resolve(true);
+});
+```
